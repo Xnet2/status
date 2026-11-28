@@ -1954,10 +1954,10 @@ body.dark #composeEditor{background:transparent!important;}
                 <label class="ap-label" for="ciLogo">לוגו</label>
                 <div class="ap-row">
                   <input id="ciLogo" class="ap-field ltr" placeholder="https://..." oninput="document.getElementById('ciLogoPrev').src=this.value">
-                  <input type="file" id="ciLogoFile" accept="image/*" style="display:none;">
+                  <input type="file" id="ciLogoFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;">
                   <button type="button" id="ciLogoBtn" class="ap-btn ap-btn-soft" onclick="document.getElementById('ciLogoFile').click()"><i class="fas fa-upload"></i> העלאה</button>
                 </div>
-                <div class="ap-hint">מומלץ ריבועי (JPG, PNG או WebP). מתחלף לקוראים אחרי "שמירה".</div>
+                <div class="ap-hint">מומלץ ריבועי. JPG, PNG, WebP או GIF מונפש (עד 10MB). מתחלף לקוראים אחרי "שמירה".</div>
               </div>
             </div>
             <label class="ap-label" for="ciName">שם הערוץ <span class="ap-count" data-for="ciName"></span></label>
@@ -2248,7 +2248,9 @@ function applyChannel(ch) {
   const src = (sel, v) => document.querySelectorAll(sel).forEach(el => { if (el.getAttribute('src') !== v) el.src = v; });
   txt('#hdrChannelName, #loginSiteTitle, .cpv-title', SITE_TITLE);
   txt('.hdr-desc, .cpv-desc', ch.description || '');
-  src('.hdr-avatar, .login-logo-img, .cpv-logo', LOGO);
+  src('.hdr-avatar, .login-logo-img, .cpv-logo, .msg-av, .msg-meta-av', LOGO);
+  const fav = document.querySelector('link[rel="icon"]');
+  if (fav && fav.href !== LOGO) { fav.href = LOGO; fav.type = /\.gif(\?|$)/i.test(LOGO) ? 'image/gif' : 'image/png'; }
   const contact = document.getElementById('hdrContact');
   if (contact) {
     contact.hidden = !ch.contact;
@@ -2600,6 +2602,7 @@ document.addEventListener('DOMContentLoaded', () => {
   wireImageUpload('composeImgFile', 'composeImgUrl', 'composeImgUploadBtn', updateComposeImg);
   wireImageUpload('adPopupImgFile', 'adPopupImageUrl', 'adPopupImgUploadBtn');
   wireImageUpload('adSideImgFile', 'adSideImageUrl', 'adSideImgUploadBtn');
+  wireImageUpload('ciLogoFile', 'ciLogo', 'ciLogoBtn', () => { document.getElementById('ciLogoPrev').src = document.getElementById('ciLogo').value; });
 });
 
 /* ================= תפריט משתמש ================= */
@@ -3523,6 +3526,8 @@ function removeTextColor() { document.execCommand('removeFormat', false, 'foreCo
 // מעלה קובץ תמונה ל-Cloudinary (unsigned upload) ומחזיר את כתובת ה-URL הציבורית.
 async function uploadImageToCloudinary(file) {
   const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
+  // Cloudinary מקבל עד 10MB לתמונה בחשבון החינמי. GIF מונפש נשמר עם האנימציה.
+  if (file.size > 10 * 1024 * 1024) throw new Error('הקובץ גדול מ-10MB. אפשר לכווץ אותו (למשל ב-ezgif.com) ולנסות שוב');
   const fd = new FormData();
   fd.append('file', file);
   fd.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
