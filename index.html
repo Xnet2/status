@@ -2024,6 +2024,17 @@ body.dark #composeEditor{background:transparent!important;}
               </div>
             </div>
           </div>
+          <div class="ap-card">
+            <div class="ap-card-title"><i class="fas fa-code" style="font-size:11px"></i> פרסומת מסקריפט</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <input id="stAdScript" type="text" placeholder='&lt;script src="https://..."&gt;&lt;/script&gt;' class="ap-field" style="direction:ltr;font-family:monospace;">
+              <div class="ap-hint">להדביק את שורת הסקריפט שקיבלתם מחברת הפרסום (או רק את הכתובת). הסקריפט ייטען אצל כל מי שנכנס לאתר.</div>
+              <div style="display:flex;gap:8px">
+                <button onclick="saveAdScript(this)" class="ap-btn ap-btn-primary" style="flex:1;">שמור</button>
+                <button onclick="document.getElementById('stAdScript').value='';saveAdScript(this)" class="ap-btn ap-btn-danger" style="flex:1;">הסר</button>
+              </div>
+            </div>
+          </div>
           <div id="adMsg" style="display:none;margin-top:12px;font-size:12px;font-weight:700;text-align:center"></div>
           </div>
           <details class="ap-more ap-card">
@@ -2240,6 +2251,16 @@ const STORAGE_KEY = 'bina_user';
 const LOGO_DEFAULT = LOGO;
 let CH = null, _tagFilter = '';
 
+/* סקריפט פרסומת חיצוני מההגדרות - נטען פעם אחת לכל כתובת */
+let _adScriptLoaded = '';
+function loadAdScript(src) {
+  if (!src || !/^https:\/\//.test(src) || src === _adScriptLoaded) return;
+  _adScriptLoaded = src;
+  const s = document.createElement('script');
+  s.src = src; s.async = true;
+  document.body.appendChild(s);
+}
+
 function applyChannel(ch) {
   if (!ch) return;
   CH = ch;
@@ -2270,6 +2291,7 @@ function applyChannel(ch) {
   meta('robots', ch.inGoogle === false ? 'noindex, nofollow' : '');
   const kicker = document.getElementById('cpvKicker');
   if (kicker) kicker.innerHTML = ch.locked ? '<i class="fas fa-lock"></i> ערוץ נעול למורשים בלבד' : '<i class="fas fa-lock"></i> ערוץ לחברים מחוברים';
+  loadAdScript(ch.adScript);
   renderReportsBadge();
   renderEmojiPicker();
   renderTagBar();
@@ -2811,6 +2833,7 @@ function fillSettings() {
   document.getElementById('stApiKey').value = c.apiKey || '';
   document.getElementById('stHook').value = c.webhookUrl || '';
   document.getElementById('stHookSecret').value = c.webhookSecret || '';
+  document.getElementById('stAdScript').value = c.adScript || '';
   document.getElementById('stRepl').innerHTML = '';
   (c.replacements || []).forEach(r => addReplRow(r.find, r.replace));
   const log = c.webhookLog || [];
@@ -2835,6 +2858,19 @@ function saveSettings(btn) {
     apiKey: document.getElementById('stApiKey').value.trim(),
     webhookUrl: document.getElementById('stHook').value.trim(),
     webhookSecret: document.getElementById('stHookSecret').value.trim(), replacements }, btn);
+}
+
+function adScriptSrc(v) {
+  v = (v || '').trim();
+  const m = v.match(/src\s*=\s*["']([^"']+)["']/i);
+  return m ? m[1].replace(/&amp;/g, '&').trim() : v;
+}
+async function saveAdScript(btn) {
+  const el = document.getElementById('stAdScript');
+  const src = adScriptSrc(el.value);
+  if (src && !/^https:\/\/\S+$/.test(src)) { showToast('צריך להדביק שורת <script src="https://..."> או כתובת שמתחילה ב-https://', 'error'); return; }
+  el.value = src;
+  if (await saveChannel({ adScript: src }, btn) && !src) showToast('הוסר. השינוי ייראה אחרי רענון הדף');
 }
 
 /* ---------- 4. מי יכול לצפות ---------- */
