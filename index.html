@@ -1567,6 +1567,7 @@ body.dark #composeEditor{background:transparent!important;}
     <a id="adInChatLink" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">
       <img id="adInChatImg" src="" style="width:100%;height:auto;display:block;">
     </a>
+    <div id="adInChatScript" style="display:none;width:100%;overflow:auto;"></div>
   </div>
 </div>
 
@@ -1575,6 +1576,7 @@ body.dark #composeEditor{background:transparent!important;}
     <img id="adSidebarImg" src="" alt="פרסומת" style="width:100%;height:auto;display:block;">
   </a>
   <iframe id="adSidebarFrame" src="" style="display:none;width:100%;height:100%;border:none;" sandbox="allow-scripts allow-popups allow-forms allow-top-navigation-by-user-activation" loading="lazy"></iframe>
+  <div id="adSidebarScript" style="display:none;width:100%;"></div>
 </div>
 <div id="app">
   <header>
@@ -2002,6 +2004,7 @@ body.dark #composeEditor{background:transparent!important;}
               <input type="file" id="adPopupImgFile" accept="image/*" style="display:none;">
               <button type="button" id="adPopupImgUploadBtn" onclick="document.getElementById('adPopupImgFile').click()" class="ap-btn ap-btn-soft" style="width:100%;"><i class="fas fa-upload"></i> העלאת תמונה מהמחשב</button>
               <input id="adPopupLinkUrl" type="text" placeholder="קישור ללחיצה https://..." class="ap-field" style="direction:ltr;">
+              <input id="adPopupScript" type="text" placeholder='או סקריפט פרסומת: &lt;script src="https://..."&gt;&lt;/script&gt;' class="ap-field" style="direction:ltr;font-family:monospace;">
               <textarea id="adPopupHtmlUrl" rows="3" placeholder="או הדבק כאן קוד HTML מלא..." class="ap-field" style="direction:ltr;font-family:monospace;"></textarea>
               <input id="adPopupTimer" type="number" placeholder="שניות השהיה (מקסימום 5)" min="0" max="5" class="ap-field">
               <div style="display:flex;gap:8px;margin-top:3px;">
@@ -2017,21 +2020,11 @@ body.dark #composeEditor{background:transparent!important;}
               <input type="file" id="adSideImgFile" accept="image/*" style="display:none;">
               <button type="button" id="adSideImgUploadBtn" onclick="document.getElementById('adSideImgFile').click()" class="ap-btn ap-btn-soft" style="width:100%;"><i class="fas fa-upload"></i> העלאת תמונה מהמחשב</button>
               <input id="adSideLinkUrl" type="text" placeholder="קישור ללחיצה https://... (לתמונה בלבד)" class="ap-field" style="direction:ltr;">
+              <input id="adSideScript" type="text" placeholder='או סקריפט פרסומת: &lt;script src="https://..."&gt;&lt;/script&gt;' class="ap-field" style="direction:ltr;font-family:monospace;">
               <textarea id="adSideHtmlUrl" rows="3" placeholder="או הדבק כאן קוד HTML מלא..." class="ap-field" style="direction:ltr;font-family:monospace;"></textarea>
               <div style="display:flex;gap:8px">
                 <button onclick="saveAd('side')" class="ap-btn ap-btn-primary" style="flex:1;">שמור</button>
                 <button onclick="deleteAd('side')" class="ap-btn ap-btn-danger" style="flex:1;">הסר</button>
-              </div>
-            </div>
-          </div>
-          <div class="ap-card">
-            <div class="ap-card-title"><i class="fas fa-code" style="font-size:11px"></i> פרסומת מסקריפט</div>
-            <div style="display:flex;flex-direction:column;gap:8px">
-              <input id="stAdScript" type="text" placeholder='&lt;script src="https://..."&gt;&lt;/script&gt;' class="ap-field" style="direction:ltr;font-family:monospace;">
-              <div class="ap-hint">להדביק את שורת הסקריפט שקיבלתם מחברת הפרסום (או רק את הכתובת). הסקריפט ייטען אצל כל מי שנכנס לאתר.</div>
-              <div style="display:flex;gap:8px">
-                <button onclick="saveAdScript(this)" class="ap-btn ap-btn-primary" style="flex:1;">שמור</button>
-                <button onclick="document.getElementById('stAdScript').value='';saveAdScript(this)" class="ap-btn ap-btn-danger" style="flex:1;">הסר</button>
               </div>
             </div>
           </div>
@@ -2251,16 +2244,6 @@ const STORAGE_KEY = 'bina_user';
 const LOGO_DEFAULT = LOGO;
 let CH = null, _tagFilter = '';
 
-/* סקריפט פרסומת חיצוני מההגדרות - נטען פעם אחת לכל כתובת */
-let _adScriptLoaded = '';
-function loadAdScript(src) {
-  if (!src || !/^https:\/\//.test(src) || src === _adScriptLoaded) return;
-  _adScriptLoaded = src;
-  const s = document.createElement('script');
-  s.src = src; s.async = true;
-  document.body.appendChild(s);
-}
-
 function applyChannel(ch) {
   if (!ch) return;
   CH = ch;
@@ -2291,7 +2274,6 @@ function applyChannel(ch) {
   meta('robots', ch.inGoogle === false ? 'noindex, nofollow' : '');
   const kicker = document.getElementById('cpvKicker');
   if (kicker) kicker.innerHTML = ch.locked ? '<i class="fas fa-lock"></i> ערוץ נעול למורשים בלבד' : '<i class="fas fa-lock"></i> ערוץ לחברים מחוברים';
-  loadAdScript(ch.adScript);
   renderReportsBadge();
   renderEmojiPicker();
   renderTagBar();
@@ -2833,7 +2815,6 @@ function fillSettings() {
   document.getElementById('stApiKey').value = c.apiKey || '';
   document.getElementById('stHook').value = c.webhookUrl || '';
   document.getElementById('stHookSecret').value = c.webhookSecret || '';
-  document.getElementById('stAdScript').value = c.adScript || '';
   document.getElementById('stRepl').innerHTML = '';
   (c.replacements || []).forEach(r => addReplRow(r.find, r.replace));
   const log = c.webhookLog || [];
@@ -2858,19 +2839,6 @@ function saveSettings(btn) {
     apiKey: document.getElementById('stApiKey').value.trim(),
     webhookUrl: document.getElementById('stHook').value.trim(),
     webhookSecret: document.getElementById('stHookSecret').value.trim(), replacements }, btn);
-}
-
-function adScriptSrc(v) {
-  v = (v || '').trim();
-  const m = v.match(/src\s*=\s*["']([^"']+)["']/i);
-  return m ? m[1].replace(/&amp;/g, '&').trim() : v;
-}
-async function saveAdScript(btn) {
-  const el = document.getElementById('stAdScript');
-  const src = adScriptSrc(el.value);
-  if (src && !/^https:\/\/\S+$/.test(src)) { showToast('צריך להדביק שורת <script src="https://..."> או כתובת שמתחילה ב-https://', 'error'); return; }
-  el.value = src;
-  if (await saveChannel({ adScript: src }, btn) && !src) showToast('הוסר. השינוי ייראה אחרי רענון הדף');
 }
 
 /* ---------- 4. מי יכול לצפות ---------- */
@@ -3845,8 +3813,42 @@ async function loadAd() {
   if (d.side && (d.side.imageUrl || d.side.htmlCode)) showAdSide(d.side); else hideAdSide();
   if (d.popup && (d.popup.imageUrl || d.popup.htmlCode) && shouldShowAd()) showAdPopup(d.popup);
 }
+/* פרסומת מסקריפט: נשמרת כקוד HTML של שורת <script src> אחת, ומוצגת ישירות בדף (לא בתוך מסגרת) */
+function adScriptSrc(v) {
+  v = (v || '').trim();
+  const m = v.match(/src\s*=\s*["']([^"']+)["']/i);
+  return m ? m[1].replace(/&amp;/g, '&').trim() : v;
+}
+function adScriptOf(html) {
+  const m = (html || '').trim().match(/^<script\s+src="(https:\/\/[^"<>\s]+)"\s*><\/script>$/i);
+  return m ? m[1] : '';
+}
+function mountAdScript(box, src) {
+  if (!box) return;
+  if (!src) { box.innerHTML = ''; box.dataset.src = ''; box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  if (box.dataset.src === src) return;
+  box.innerHTML = ''; box.dataset.src = src;
+  const s = document.createElement('script'); s.src = src; s.async = true; box.appendChild(s);
+}
 function showAdSide(ad) {
   const img = document.getElementById('adSidebarImg'); const link = document.getElementById('adSidebarLink'); const frame = document.getElementById('adSidebarFrame');
+  const scriptSrc = adScriptOf(ad.htmlCode);
+  if (scriptSrc) {
+    if (frame) { frame.style.display = 'none'; frame.src = ''; } if (link) link.style.display = 'none';
+    const adInChat = document.getElementById('adInChat');
+    if (isAdmin()) {
+      if (adInChat) { adInChat.style.display = 'flex'; document.getElementById('adInChatFrame').style.display = 'none'; document.getElementById('adInChatLink').style.display = 'none'; }
+      document.getElementById('rightSidebar')?.classList.add('show');
+      mountAdScript(document.getElementById('adInChatScript'), scriptSrc);
+    } else if (window.innerWidth > 900) {
+      document.getElementById('adOnlySidebar').style.display = 'block';
+      mountAdScript(document.getElementById('adSidebarScript'), scriptSrc);
+    }
+    return;
+  }
+  mountAdScript(document.getElementById('adSidebarScript'), ''); mountAdScript(document.getElementById('adInChatScript'), '');
+  if (link) link.style.display = '';
   if (ad.htmlCode) { if (img) img.style.display = 'none'; if (link) link.style.display = 'none'; if (frame) { frame.srcdoc = ad.htmlCode; frame.style.display = 'block'; } }
   else { if (frame) { frame.style.display = 'none'; frame.src = ''; } if (img) { img.src = ad.imageUrl || ''; img.style.display = 'block'; } if (link) link.href = ad.link || '#'; }
   if (isAdmin()) {
@@ -3864,6 +3866,7 @@ function hideAdSide() {
   document.getElementById('adOnlySidebar').style.display = 'none';
   const rightSidebar = document.getElementById('rightSidebar'); if (rightSidebar) rightSidebar.classList.remove('show');
   const adInChat = document.getElementById('adInChat'); if (adInChat) adInChat.style.display = 'none';
+  mountAdScript(document.getElementById('adSidebarScript'), ''); mountAdScript(document.getElementById('adInChatScript'), '');
 }
 function showAdPopup(ad) {
   if (document.getElementById('adOverlay')) return;
@@ -3871,7 +3874,9 @@ function showAdPopup(ad) {
   const inner = document.createElement('div'); inner.style.cssText = 'position:relative;max-width:420px;width:90%;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4)';
   let timerVal = parseInt(ad.timer || 0); if (timerVal > 5) timerVal = 5;
   const closeBtn = `<button id="adCloseBtn" onclick="closeAd()" style="position:absolute;top:10px;right:10px;z-index:2;background:rgba(0,0,0,.5);border:none;border-radius:50%;width:32px;height:32px;color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:'Assistant',Heebo,sans-serif" ${timerVal > 0 ? 'disabled' : ''}>${timerVal > 0 ? timerVal : '✕'}</button>`;
-  if (ad.htmlCode) { inner.innerHTML = closeBtn; const frame = document.createElement('iframe'); frame.srcdoc = ad.htmlCode; frame.style.cssText = 'width:100%;height:70vh;border:none;display:block;'; frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-forms allow-top-navigation-by-user-activation'); inner.appendChild(frame); }
+  const scriptSrc = adScriptOf(ad.htmlCode);
+  if (scriptSrc) { inner.innerHTML = closeBtn; inner.style.width = 'min(90vw, 420px, 45vh)'; inner.style.background = '#fff'; const box = document.createElement('div'); box.style.cssText = 'max-height:85vh;overflow:auto;'; inner.appendChild(box); mountAdScript(box, scriptSrc); }
+  else if (ad.htmlCode) { inner.innerHTML = closeBtn; const frame = document.createElement('iframe'); frame.srcdoc = ad.htmlCode; frame.style.cssText = 'width:100%;height:70vh;border:none;display:block;'; frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-forms allow-top-navigation-by-user-activation'); inner.appendChild(frame); }
   else { inner.innerHTML = closeBtn + `<a href="${escAttr(ad.link || '#')}" target="_blank" rel="noopener noreferrer" onclick="closeAd()"><img src="${escAttr(ad.imageUrl)}" style="width:100%;display:block;max-height:70vh;object-fit:contain;background:#000"></a>`; }
   overlay.appendChild(inner); document.body.appendChild(overlay); markAdShown();
   if (timerVal > 0) { let t = timerVal; let intv = setInterval(() => { t--; let b = document.getElementById('adCloseBtn'); if (b) { if (t <= 0) { b.disabled = false; b.innerText = '✕'; clearInterval(intv); } else b.innerText = t; } else clearInterval(intv); }, 1000); }
@@ -3880,22 +3885,30 @@ function closeAd() { document.getElementById('adOverlay')?.remove(); }
 
 async function openAdPanel() {
   const d = await api('ad_get', {});
-  if (d.popup) { document.getElementById('adPopupImageUrl').value = d.popup.imageUrl || ''; document.getElementById('adPopupLinkUrl').value = d.popup.link || ''; document.getElementById('adPopupHtmlUrl').value = d.popup.htmlCode || ''; document.getElementById('adPopupTimer').value = d.popup.timer || 0; }
-  if (d.side) { document.getElementById('adSideImageUrl').value = d.side.imageUrl || ''; document.getElementById('adSideLinkUrl').value = d.side.link || ''; document.getElementById('adSideHtmlUrl').value = d.side.htmlCode || ''; }
+  const fillCode = (ad, pre) => { const src = adScriptOf(ad.htmlCode); document.getElementById(pre + 'Script').value = src; document.getElementById(pre + 'HtmlUrl').value = src ? '' : (ad.htmlCode || ''); };
+  if (d.popup) { document.getElementById('adPopupImageUrl').value = d.popup.imageUrl || ''; document.getElementById('adPopupLinkUrl').value = d.popup.link || ''; fillCode(d.popup, 'adPopup'); document.getElementById('adPopupTimer').value = d.popup.timer || 0; }
+  if (d.side) { document.getElementById('adSideImageUrl').value = d.side.imageUrl || ''; document.getElementById('adSideLinkUrl').value = d.side.link || ''; fillCode(d.side, 'adSide'); }
 }
 function closeAdPanel() { closeAdminPanel(); }
 async function saveAd(type) {
   const imgEl = type === 'popup' ? 'adPopupImageUrl' : 'adSideImageUrl'; const lnkEl = type === 'popup' ? 'adPopupLinkUrl' : 'adSideLinkUrl'; const htmlEl = type === 'popup' ? 'adPopupHtmlUrl' : 'adSideHtmlUrl';
-  const imageUrl = document.getElementById(imgEl).value.trim(); const linkUrl = document.getElementById(lnkEl).value.trim(); const htmlCode = document.getElementById(htmlEl)?.value.trim() || '';
+  const imageUrl = document.getElementById(imgEl).value.trim(); const linkUrl = document.getElementById(lnkEl).value.trim(); let htmlCode = document.getElementById(htmlEl)?.value.trim() || '';
+  const scriptEl = document.getElementById(type === 'popup' ? 'adPopupScript' : 'adSideScript');
+  const scriptSrc = adScriptSrc(scriptEl.value);
+  if (scriptSrc) {
+    if (!/^https:\/\/[^"<>\s]+$/.test(scriptSrc)) { showAdMsg('הסקריפט צריך להיות <script src="https://...">', 'red'); return; }
+    scriptEl.value = scriptSrc; htmlCode = `<script src="${scriptSrc}"><\/script>`;
+  }
   let timer = 0; if (type === 'popup') { timer = parseInt(document.getElementById('adPopupTimer').value || 0); if (timer < 0) timer = 0; if (timer > 5) timer = 5; }
-  if (!imageUrl && !htmlCode) { showAdMsg('יש להזין תמונה או קוד HTML', 'red'); return; }
+  if (!imageUrl && !htmlCode) { showAdMsg('יש להזין תמונה, סקריפט או קוד HTML', 'red'); return; }
   const d = await api('ad_set', { email: me.email, imageUrl, linkUrl, htmlCode, displayType: type, timer }, 'POST');
   if (d.status === 'ok') { showAdMsg('נשמר ✓', 'green'); loadAd(); } else showAdMsg('שגיאה', 'red');
 }
 async function deleteAd(type) {
   const imgEl = type === 'popup' ? 'adPopupImageUrl' : 'adSideImageUrl'; const lnkEl = type === 'popup' ? 'adPopupLinkUrl' : 'adSideLinkUrl';
   await api('ad_set', { email: me.email, imageUrl: '', linkUrl: '', displayType: type, timer: 0 }, 'POST');
-  document.getElementById(imgEl).value = ''; document.getElementById(lnkEl).value = ''; if (type === 'side') hideAdSide(); showAdMsg('הוסרה ✓', 'green');
+  const pre = type === 'popup' ? 'adPopup' : 'adSide';
+  document.getElementById(imgEl).value = ''; document.getElementById(lnkEl).value = ''; document.getElementById(pre + 'Script').value = ''; document.getElementById(pre + 'HtmlUrl').value = ''; if (type === 'side') hideAdSide(); showAdMsg('הוסרה ✓', 'green');
 }
 function showAdMsg(txt, color) { const el = document.getElementById('adMsg'); el.textContent = txt; el.style.color = color === 'green' ? '#16a34a' : '#dc2626'; el.style.display = 'block'; setTimeout(() => el.style.display = 'none', 2000); }
 
