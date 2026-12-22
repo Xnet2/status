@@ -2386,6 +2386,14 @@ function fmtDate(ts) {
   catch (e) { return ''; }
 }
 
+/* מועד הודעה בערוץ: היום - שעה בלבד, אתמול - "אתמול", לפני כן - תאריך מלא */
+function fmtMsgWhen(ts) {
+  if (!ts) return '';
+  const day = fmtDate(ts), y = new Date(); y.setDate(y.getDate() - 1);
+  if (day === fmtDate(Date.now())) return fmtTime(ts);
+  return (day === fmtDate(y.getTime()) ? 'אתמול' : day) + ' · ' + fmtTime(ts);
+}
+
 /* קריאת API מרוכזת: תמיד דרך אותו URL, action בפרמטר */
 async function api(action, params, method) {
   method = method || 'GET';
@@ -3067,7 +3075,7 @@ function buildMsg(e) {
     </div>`;
   }
 
-  return `<div class="msg-row" data-id="${escAttr(id)}"><img class="msg-av" src="${LOGO}" onerror="this.style.display='none'"><div class="msg-col"><div class="msg-meta"><img class="msg-meta-av" src="${LOGO}" alt="" onerror="this.style.display='none'"><span class="msg-meta-name">${esc(SITE_TITLE)}</span><span class="msg-meta-time">${fmtTime(e.ts)}</span></div><div class="bubble-wrap-outer"><div class="bubble-top-actions"><button class="link-btn" onclick="copyMsgLink('${escAttr(id)}',this)" title="העתק קישור"><i class="fas fa-link"></i></button><button class="msg-action-btn" onclick="reportMsg('${escAttr(id)}')" title="דווח על תוכן פוגעני"><i class="fas fa-flag"></i></button>${canEdit ? `<button class="msg-action-btn edit" onclick="openEditMsg('${escAttr(id)}')"><i class="fas fa-pen"></i></button><button class="msg-action-btn quote" onclick="quoteFeedMsg('${escAttr(id)}')"><i class="fas fa-quote-right"></i></button>` : ''}${canInsights ? `<button class="msg-action-btn info" onclick="openMsgInsights('${escAttr(id)}')" title="מי צפה ומי הגיב"><i class="fas fa-user-check"></i></button>` : ''}${canDel ? `<button class="msg-action-btn del" onclick="deleteFeedMsg('${escAttr(id)}')"><i class="fas fa-trash"></i></button>` : ''}</div><div class="bubble">${quoteHtml}${content}${media}${btns}${tagsHtml}<div class="bubble-foot"><div class="rxn-row" id="rxn-${escAttr(id)}"><button class="rxn-add-btn" onclick="openPicker(event,'${escAttr(id)}')">${REACT_SVG}</button></div>${viewsHtml(e)}</div></div></div></div></div>`;
+  return `<div class="msg-row" data-id="${escAttr(id)}"><img class="msg-av" src="${LOGO}" onerror="this.style.display='none'"><div class="msg-col"><div class="msg-meta"><img class="msg-meta-av" src="${LOGO}" alt="" onerror="this.style.display='none'"><span class="msg-meta-name">${esc(SITE_TITLE)}</span><span class="msg-meta-time" title="${fmtDate(e.ts)} ${fmtTime(e.ts)}">${fmtMsgWhen(e.ts)}</span></div><div class="bubble-wrap-outer"><div class="bubble-top-actions"><button class="link-btn" onclick="copyMsgLink('${escAttr(id)}',this)" title="העתק קישור"><i class="fas fa-link"></i></button><button class="msg-action-btn" onclick="reportMsg('${escAttr(id)}')" title="דווח על תוכן פוגעני"><i class="fas fa-flag"></i></button>${canEdit ? `<button class="msg-action-btn edit" onclick="openEditMsg('${escAttr(id)}')"><i class="fas fa-pen"></i></button><button class="msg-action-btn quote" onclick="quoteFeedMsg('${escAttr(id)}')"><i class="fas fa-quote-right"></i></button>` : ''}${canInsights ? `<button class="msg-action-btn info" onclick="openMsgInsights('${escAttr(id)}')" title="מי צפה ומי הגיב"><i class="fas fa-user-check"></i></button>` : ''}${canDel ? `<button class="msg-action-btn del" onclick="deleteFeedMsg('${escAttr(id)}')"><i class="fas fa-trash"></i></button>` : ''}</div><div class="bubble">${quoteHtml}${content}${media}${btns}${tagsHtml}<div class="bubble-foot"><div class="rxn-row" id="rxn-${escAttr(id)}"><button class="rxn-add-btn" onclick="openPicker(event,'${escAttr(id)}')">${REACT_SVG}</button></div>${viewsHtml(e)}</div></div></div></div></div>`;
 }
 
 /* ================= צפיות בהודעות =================
